@@ -1,50 +1,71 @@
-# Welcome to your Expo app 👋
+📚 Book Stock: Your Local Bookstore Inventory Manager
+Tired of manual spreadsheets? Book Stock is a simple, powerful mobile application designed specifically for independent bookstores and small retailers to efficiently manage their product inventory right on their device. It's built for speed, reliability, and local data control.
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+✨ Features at a Glance
+Local-First Reliability: All inventory data is stored securely and locally on your device using a robust SQLite database. No internet required for daily operations!
 
-## Get started
+Complete C.R.U.D. Control: Easily Create, Read, Update, and Delete book entries.
 
-1. Install dependencies
+Native Camera Support: Capture product images instantly with your device's camera or select from your gallery.
 
-   ```bash
-   npm install
-   ```
+Intuitive Grid View: Browse your stock quickly with a modern, two-column grid layout designed for efficiency.
 
-2. Start the app
+Smart Inventory Status: Instantly see low stock warnings right on your dashboard.
 
-   ```bash
-   npx expo start
-   ```
+Dark Mode Ready: Toggle between beautiful Light and Dark themes in the Settings screen for comfortable viewing any time of day.
 
-In the output, you'll find options to open the app in a
+📱 Get the App
+Ready to take control of your stock? Download the latest Android release directly below:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+➡️ Download the Latest Android APK 
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
-## Get a fresh project
+https://appetize.io/app/b_kg2cku7z725abyjoljpo43ohpy
 
-When you're ready, run:
+https://appetize.io/embed/b_kg2cku7z725abyjoljpo43ohpy
 
-```bash
-npm run reset-project
-```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+(Note: This application requires manual installation on Android devices as it is a local development build.)
 
-## Learn more
+🖼️ App Preview
+Inventory Grid (Light Mode)	Add Product Form (Dark Mode)
+🛠️ Built With
+This application was built using modern cross-platform technologies:
 
-To learn more about developing your project with Expo, look at the following resources:
+Framework: React Native
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Runtime: Expo
 
-## Join the community
+Language: TypeScript
 
-Join our community of developers creating universal apps.
+Database: SQLite (expo-sqlite)
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Native Features: expo-image-picker
+
+⚙️ How to Develop Locally
+If you're a developer and want to run or contribute to this project:
+
+Clone the repository:
+
+Bash
+git clone (https://github.com/ukemeikot/Book-Stock.git)
+cd book-stock-pro
+Install dependencies:
+
+Bash
+npm install
+Run the application:
+
+Bash
+npx expo start
+Scan the QR code with the Expo Go app.
+
+📝 Data Structure
+The application's core data is stored in the products table:
+
+Field	Type	Description
+id	INTEGER	Unique identifier (Primary Key)
+name	TEXT	Book Title
+quantity	INTEGER	Stock quantity
+price	REAL	Book price (in Naira - ₦)
+imagePath	TEXT	Local file URI for the image

@@ -1,98 +1,254 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, FlatList, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Dimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+// 🎯 NEW IMPORT: Theme hook
+import { useTheme } from '../contexts/ThemeContexts'; 
+import { Product } from '../types/Product';
+import ProductCard from '../components/ProductCard'; 
+import { getProducts, deleteProduct } from '../services/Database'; 
 
-export default function HomeScreen() {
+// --- CONSTANTS ---
+const LOW_STOCK_THRESHOLD = 5;
+const PRIMARY_COLOR = '#007AFF'; 
+const SUCCESS_COLOR = '#4CAF50'; 
+const WARNING_COLOR = '#FF9800'; 
+const ITEM_MARGIN = 5;
+
+// --- THEME COLORS ---
+const LIGHT_BG = '#f9f9f9';
+const DARK_BG = '#121212';
+const LIGHT_CARD_BG = 'white';
+const DARK_CARD_BG = '#1E1E1E';
+const LIGHT_TEXT = '#333';
+const DARK_TEXT = '#F0F0F0';
+
+export default function InventoryListScreen() {
+  // 🎯 THEME INTEGRATION
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // --- Data Fetching Logic ---
+  const fetchProducts = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const data = await getProducts();
+      setProducts(data);
+    } catch (error) {
+      console.error("Failed to fetch products:", error);
+      Alert.alert("Error", "Could not load inventory data.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const handleDelete = async (id: number) => {
+    Alert.alert(
+      "Confirm Deletion",
+      "Are you sure you want to delete this book from inventory?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              const rowsAffected = await deleteProduct(id);
+              if (rowsAffected > 0) {
+                fetchProducts();
+              } else {
+                Alert.alert("Error", "Book not found.");
+              }
+            } catch (error) {
+              Alert.alert("Error", "Failed to delete the product.");
+            }
+          }
+        }
+      ]
+    );
+  };
+  
+  useFocusEffect(
+    useCallback(() => {
+      fetchProducts();
+      return () => {};
+    }, [])
+  );
+  
+  const totalStock = products.reduce((sum, p) => sum + p.quantity, 0);
+  const lowStockCount = products.filter(p => p.quantity < LOW_STOCK_THRESHOLD).length;
+
+  // --- Dynamic Style Calculation ---
+  const headerBg = isDark ? DARK_CARD_BG : LIGHT_CARD_BG;
+  const cardBg = isDark ? DARK_CARD_BG : LIGHT_CARD_BG;
+  const textColor = isDark ? DARK_TEXT : LIGHT_TEXT;
+  const secondaryTextColor = isDark ? '#A0A0A0' : '#666';
+  
+  // --- Grid Item Renderer ---
+  const renderItem = ({ item }: { item: Product }) => (
+    <View style={styles.gridItemWrapper}>
+      <ProductCard 
+        product={item} 
+        onTap={() => router.push({ pathname: "/edits/[id]", params: { id: item.id } })} 
+        onDelete={() => handleDelete(item.id)}
+      />
+    </View>
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={[styles.container, {backgroundColor: isDark ? DARK_BG : LIGHT_BG}]}>
+      
+      {/* --- HEADER --- */}
+      <View style={[styles.header, {backgroundColor: headerBg}]}>
+        <Text style={[styles.headerTitle, {color: textColor}]}>Book Stock</Text>
+        <Ionicons name="search-outline" size={24} color={textColor} />
+      </View>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      {/* --- MODERN SUMMARY CARD --- */}
+      <View style={styles.summaryContainer}>
+        {/* Card 1: Total Titles */}
+        <View style={[styles.summaryCard, {backgroundColor: cardBg}]}>
+            <Text style={[styles.summaryLabel, {color: secondaryTextColor}]}>Total Titles</Text>
+            <Text style={[styles.summaryValue, {color: textColor}]}>{products.length}</Text>
+        </View>
+        
+        {/* Card 2: Total Stock */}
+        <View style={[styles.summaryCard, {backgroundColor: cardBg}, lowStockCount > 0 && styles.lowStockAlertCard]}>
+            <Text style={[styles.summaryLabel, {color: secondaryTextColor}]}>Total Stock</Text>
+            <Text style={[styles.summaryValue, {color: textColor}]}>{totalStock}</Text>
+        </View>
+        
+        {/* Card 3: Low Stock Items */}
+        <View style={[styles.summaryCard, {backgroundColor: cardBg}]}>
+            <Text style={[styles.summaryLabel, {color: secondaryTextColor}]}>Low Stock Items</Text>
+            <Text style={[styles.summaryValue, {color: WARNING_COLOR}]}>
+                {lowStockCount}
+            </Text>
+        </View>
+      </View>
+      {/* --------------------------- */}
+
+      {/* --- PRODUCT LIST (GRID) --- */}
+      {isLoading ? (
+        <ActivityIndicator style={styles.loading} size="large" color={PRIMARY_COLOR} />
+      ) : (
+        <FlatList
+          data={products}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={renderItem}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={styles.listContent}
+          ListEmptyComponent={() => (
+            <Text style={[styles.emptyText, {color: secondaryTextColor}]}>No books in inventory. Tap '+' to add one!</Text>
+          )}
+        />
+      )}
+
+      {/* --- FLOATING ACTION BUTTON (FAB) --- */}
+      <TouchableOpacity 
+        style={styles.fab} 
+        onPress={() => router.push('/AddProduct')} 
+      >
+        <Ionicons name="add" size={32} color="white" />
+      </TouchableOpacity>
+
+    </SafeAreaView>
   );
 }
 
+// ----------------------------------------------------------------
+// --- STYLES (Kept separate for readability) ---
+// ----------------------------------------------------------------
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: { 
+    flex: 1, 
+  },
+  loading: { 
+    marginTop: 50 
+  },
+  header: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 15,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  headerTitle: {
+    fontSize: 26,
+    fontWeight: 'bold',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
+  // --- Summary Card Styles (Responsive) ---
+  summaryContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    padding: 10,
+  },
+  summaryCard: {
+    flex: 1, 
+    borderRadius: 12, 
+    padding: 15,
+    marginHorizontal: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    minHeight: 80,
+    justifyContent: 'space-between'
+  },
+  lowStockAlertCard: {
+      borderLeftWidth: 4,
+      borderLeftColor: WARNING_COLOR, 
+  },
+  summaryLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  summaryValue: {
+    fontSize: 24,
+    fontWeight: '800', 
+    color: PRIMARY_COLOR,
+    marginTop: 5,
+  },
+  // --- Grid & List Styles ---
+  listContent: { 
+    paddingBottom: 80, 
+    paddingHorizontal: ITEM_MARGIN, 
+  },
+  row: {
+    justifyContent: 'space-between', 
+  },
+  gridItemWrapper: {
+    // Calculates width for 2 columns, subtracting margins
+    width: (Dimensions.get('window').width / 2) - (ITEM_MARGIN * 2) - 5, 
+    margin: ITEM_MARGIN,
+  },
+  emptyText: { 
+    textAlign: 'center', 
+    marginTop: 50, 
+    fontSize: 16 
+  },
+  // --- FAB Styles ---
+  fab: {
     position: 'absolute',
+    width: 60,
+    height: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    right: 25,
+    bottom: 25,
+    backgroundColor: SUCCESS_COLOR, 
+    borderRadius: 30,
+    elevation: 8,
+    shadowColor: SUCCESS_COLOR, 
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 6,
   },
 });
